@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "react-router";
 import { useState, useEffect } from "react";
-import { ShoppingCart, LogOut, Package2 } from "lucide-react";
+import { ShoppingCart, LogOut, Package2, LayoutDashboard } from "lucide-react";
 import api from "../api/axios";
 import { Button } from "./ui/Button";
 
@@ -59,6 +59,15 @@ export default function Navbar() {
                             )}
                         </Button>
                     </Link>
+
+                    {userId && (
+                        <Link to="/admin/products" className="hidden md:block">
+                            <Button variant="ghost" className="gap-2">
+                                <LayoutDashboard className="h-4 w-4" />
+                                Dashboard
+                            </Button>
+                        </Link>
+                    )}
 
                     {!userId ? (
                         <>
