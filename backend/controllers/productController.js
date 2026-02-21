@@ -1,8 +1,8 @@
-import Product from "../models/Product.js";
+import Product from "../models/product.js";
 
 // Create a new product
 export const createProduct = async (req, res) => {
-    try{
+    try {
         const product = await Product.create(req.body);
         res.json({
             message: 'Product created successfully',
@@ -16,14 +16,14 @@ export const createProduct = async (req, res) => {
 // Get all products
 export const getProducts = async (req, res) => {
     try {
-        const {search, category} = req.query;
+        const { search, category } = req.query;
 
         let filter = {};
 
-        if (search) 
+        if (search)
             // Case-insensitive search (i)
-            filter.title = { $regex: search , $options: 'i' }; 
-        
+            filter.title = { $regex: search, $options: 'i' };
+
         if (category) filter.category = category;
 
         const products = await Product.find(filter).sort({ createdAt: -1 });

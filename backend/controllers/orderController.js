@@ -1,6 +1,6 @@
 import Order from '../models/Order.js';
 import Cart from '../models/Cart.js';
-import Product from '../models/Product.js';
+import Product from '../models/product.js';
 
 export const placeOrder = async (req, res) => {
     try {
@@ -21,11 +21,11 @@ export const placeOrder = async (req, res) => {
 
         //Calculate Total Amount
         const totalAmount = orderItems.reduce((total, item) => total + (item.price * item.quantity), 0);
- 
+
         //Deduct stock from Products
-        for (let item of cart.items){
+        for (let item of cart.items) {
             await Product.findByIdAndUpdate
-            (item.productId._id, { $inc: { stock: -item.quantity } });
+                (item.productId._id, { $inc: { stock: -item.quantity } });
         }
 
         //Create Order
