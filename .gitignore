@@ -26,3 +26,5 @@ dist-ssr
 # Documentation & Assets
 MIND_MAP.png
 readme.md
+frontend/.env
+backend/.env
