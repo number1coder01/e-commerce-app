@@ -18,7 +18,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/cart', cartRoutes);
 app.use('/api/address', addressRoutes);
-app.use('/api/order',orderRoutes )
+app.use('/api/order', orderRoutes)
 
 app.get('/', (req, res) => {
     res.send('API is running...');
@@ -26,6 +26,7 @@ app.get('/', (req, res) => {
 
 connectDB();
 
-app.listen(5001, () => {
-    console.log('Server is running on port 5001');
+const PORT = process.env.PORT || 5001;
+app.listen(PORT, () => {
+    console.log(`Server is running on port ${PORT}`);
 });
