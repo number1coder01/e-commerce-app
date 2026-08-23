@@ -3,6 +3,9 @@ import Product from "../models/product.js";
 // Create a new product
 export const createProduct = async (req, res) => {
     try {
+        if (req.file) {
+            req.body.image = req.file.path;
+        }
         const product = await Product.create(req.body);
         res.json({
             message: 'Product created successfully',
@@ -36,6 +39,9 @@ export const getProducts = async (req, res) => {
 //Update a product
 export const updateProduct = async (req, res) => {
     try {
+        if (req.file) {
+            req.body.image = req.file.path;
+        }
         const updated = await Product.findByIdAndUpdate(
             req.params.id,
             req.body,

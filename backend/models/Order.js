@@ -35,9 +35,17 @@ const orderSchema = new mongoose.Schema(
       default: "Cash On Delivery", 
     },
 
+    razorpayOrderId: {
+      type: String,
+    },
+
+    razorpayPaymentId: {
+      type: String,
+    },
+
     status: {
       type: String,
-      default: "Placed",
+      default: "Placed", // Can be 'Placed', 'Pending Payment', 'Paid', 'Shipped', 'Delivered'
     },
   },
   { timestamps: true }
