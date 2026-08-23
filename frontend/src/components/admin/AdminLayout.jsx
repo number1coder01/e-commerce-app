@@ -1,5 +1,5 @@
 import { Link, Outlet, useLocation } from "react-router";
-import { Package, Package2, PlusCircle, LayoutDashboard, Home } from "lucide-react";
+import { Package, Package2, PlusCircle, LayoutDashboard, Home, FileText, BarChart3 } from "lucide-react";
 
 export default function AdminLayout() {
     const location = useLocation();
@@ -19,9 +19,17 @@ export default function AdminLayout() {
                     </Link>
                 </div>
                 <nav className="flex-1 p-4 space-y-2">
+                    <Link to="/admin/dashboard" className={`flex items-center gap-3 rounded-lg px-3 py-2 transition-all font-medium text-sm ${isActive('/admin/dashboard')}`}>
+                        <BarChart3 className="h-4 w-4" />
+                        Dashboard
+                    </Link>
+                    <Link to="/admin/orders" className={`flex items-center gap-3 rounded-lg px-3 py-2 transition-all font-medium text-sm ${isActive('/admin/orders')}`}>
+                        <FileText className="h-4 w-4" />
+                        Orders
+                    </Link>
                     <Link to="/admin/products" className={`flex items-center gap-3 rounded-lg px-3 py-2 transition-all font-medium text-sm ${isActive('/admin/products')}`}>
                         <LayoutDashboard className="h-4 w-4" />
-                        All Products
+                        Products
                     </Link>
                     <Link to="/admin/products/add" className={`flex items-center gap-3 rounded-lg px-3 py-2 transition-all font-medium text-sm ${isActive('/admin/products/add')}`}>
                         <PlusCircle className="h-4 w-4" />

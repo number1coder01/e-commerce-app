@@ -124,3 +124,14 @@ export const getOrderAnalytics = async (req, res) => {
     res.status(500).json({ message: 'Failed to fetch analytics' });
   }
 };
+
+export const getUserOrders = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const orders = await Order.find({ userId }).sort({ createdAt: -1 }).populate('items.productId');
+    res.json(orders);
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Failed to fetch user orders' });
+  }
+};

@@ -18,6 +18,8 @@ export default function EditProduct() {
     image: "",
     stock: "",
   });
+  const [imageFile, setImageFile] = useState(null);
+  const [imagePreview, setImagePreview] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
 
@@ -35,6 +37,9 @@ export default function EditProduct() {
           image: product.image || "",
           stock: product.stock || 0,
         });
+        if (product.image) {
+          setImagePreview(product.image);
+        }
       }
     } catch (err) {
       toast.error("Failed to load product details");
@@ -51,6 +56,14 @@ export default function EditProduct() {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
 
+  const handleImageChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      setImageFile(file);
+      setImagePreview(URL.createObjectURL(file));
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (Object.values(form).some(val => val.toString().trim() === "")) {
@@ -59,10 +72,19 @@ export default function EditProduct() {
 
     setIsSaving(true);
     try {
-      await api.patch(`/products/update/${id}`, {
-        ...form,
-        price: Number(form.price),
-        stock: Number(form.stock)
+      const formData = new FormData();
+      formData.append("title", form.title);
+      formData.append("price", Number(form.price));
+      formData.append("description", form.description);
+      formData.append("category", form.category);
+      formData.append("stock", Number(form.stock));
+      
+      if (imageFile) {
+        formData.append("image", imageFile);
+      }
+
+      await api.patch(`/products/update/${id}`, formData, {
+        headers: { "Content-Type": "multipart/form-data" }
       });
       toast.success("Product updated successfully!");
       navigate("/admin/products");
@@ -169,28 +191,27 @@ export default function EditProduct() {
             <h2 className="text-xl font-bold text-foreground">Product Image</h2>
 
             <div className="space-y-2 relative">
-              <label className="text-sm font-medium text-foreground ml-1">Image URL</label>
+              <label className="text-sm font-medium text-foreground ml-1">Upload New Image (Optional)</label>
               <Input
+                type="file"
                 name="image"
-                value={form.image}
-                onChange={handleChange}
-                placeholder="https://example.com/image.jpg"
-                className="pl-10"
-                required
+                accept="image/*"
+                onChange={handleImageChange}
+                className="pl-10 pt-2"
               />
               <ImageIcon className="w-5 h-5 absolute left-3 top-[34px] text-muted-foreground" />
             </div>
 
             <div className="w-full aspect-square rounded-2xl border-2 border-dashed flex flex-col items-center justify-center p-4 bg-muted/10 overflow-hidden text-center relative group">
-              {form.image ? (
-                <img src={form.image} alt="Preview" className="w-full h-full object-contain mix-blend-multiply group-hover:scale-105 transition-transform duration-300" onError={(e) => { e.target.src = ""; }} />
+              {imagePreview ? (
+                <img src={imagePreview} alt="Preview" className="w-full h-full object-contain mix-blend-multiply group-hover:scale-105 transition-transform duration-300" onError={(e) => { e.target.src = ""; }} />
               ) : (
                 <>
                   <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-4 text-primary">
                     <Upload className="w-8 h-8" />
                   </div>
                   <p className="text-sm font-medium text-foreground">Image Preview</p>
-                  <p className="text-xs text-muted-foreground mt-2">Enter a valid URL above to see the preview here.</p>
+                  <p className="text-xs text-muted-foreground mt-2">Select a new image file above to see the preview here.</p>
                 </>
               )}
             </div>

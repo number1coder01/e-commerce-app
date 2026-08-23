@@ -12,9 +12,10 @@ export default function AddProduct() {
         description: "",
         price: "",
         category: "",
-        image: "",
         stock: "",
     });
+    const [imageFile, setImageFile] = useState(null);
+    const [imagePreview, setImagePreview] = useState(null);
     const [isLoading, setIsLoading] = useState(false);
 
     const navigate = useNavigate();
@@ -26,20 +27,34 @@ export default function AddProduct() {
         });
     };
 
+    const handleImageChange = (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            setImageFile(file);
+            setImagePreview(URL.createObjectURL(file));
+        }
+    };
+
     const handleSubmit = async (e) => {
         e.preventDefault();
 
         // Basic validation
-        if (Object.values(form).some(val => val.toString().trim() === "")) {
-            return toast.error("Please fill in all fields");
+        if (Object.values(form).some(val => val.toString().trim() === "") || !imageFile) {
+            return toast.error("Please fill in all fields and select an image");
         }
 
         setIsLoading(true);
         try {
-            await api.post("/products/add", {
-                ...form,
-                price: Number(form.price),
-                stock: Number(form.stock)
+            const formData = new FormData();
+            formData.append("title", form.title);
+            formData.append("description", form.description);
+            formData.append("price", Number(form.price));
+            formData.append("category", form.category);
+            formData.append("stock", Number(form.stock));
+            formData.append("image", imageFile);
+
+            await api.post("/products/add", formData, {
+                headers: { "Content-Type": "multipart/form-data" }
             });
             toast.success("Product added successfully!");
             navigate("/admin/products");
@@ -142,28 +157,28 @@ export default function AddProduct() {
                         <h2 className="text-xl font-bold text-foreground">Product Image</h2>
 
                         <div className="space-y-2 relative">
-                            <label className="text-sm font-medium text-foreground ml-1">Image URL</label>
+                            <label className="text-sm font-medium text-foreground ml-1">Upload Image</label>
                             <Input
+                                type="file"
                                 name="image"
-                                value={form.image}
-                                onChange={handleChange}
-                                placeholder="https://example.com/image.jpg"
-                                className="pl-10"
+                                accept="image/*"
+                                onChange={handleImageChange}
+                                className="pl-10 pt-2"
                                 required
                             />
                             <ImageIcon className="w-5 h-5 absolute left-3 top-[34px] text-muted-foreground" />
                         </div>
 
                         <div className="w-full aspect-square rounded-2xl border-2 border-dashed flex flex-col items-center justify-center p-4 bg-muted/10 overflow-hidden text-center relative group">
-                            {form.image ? (
-                                <img src={form.image} alt="Preview" className="w-full h-full object-contain mix-blend-multiply group-hover:scale-105 transition-transform duration-300" onError={(e) => { e.target.src = ""; }} />
+                            {imagePreview ? (
+                                <img src={imagePreview} alt="Preview" className="w-full h-full object-contain mix-blend-multiply group-hover:scale-105 transition-transform duration-300" />
                             ) : (
                                 <>
                                     <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-4 text-primary">
                                         <Upload className="w-8 h-8" />
                                     </div>
                                     <p className="text-sm font-medium text-foreground">Image Preview</p>
-                                    <p className="text-xs text-muted-foreground mt-2">Enter a valid URL above to see the preview here.</p>
+                                    <p className="text-xs text-muted-foreground mt-2">Select an image file above to see the preview here.</p>
                                 </>
                             )}
                         </div>

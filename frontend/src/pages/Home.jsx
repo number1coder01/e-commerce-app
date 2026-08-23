@@ -19,7 +19,10 @@ export default function Home() {
       const res = await api.get(`/products?search=${search}&category=${category}`);
       setProducts(res.data);
     } catch (err) {
-      toast.error("Failed to load products");
+      console.error("Error loading products:", err);
+      toast.error("Failed to load products", {
+        description: err.response?.data?.message || "Please check your backend connection."
+      });
     } finally {
       setIsLoading(false);
     }
@@ -79,8 +82,8 @@ export default function Home() {
                 key={cat}
                 onClick={() => setCategory(cat === "All" ? "" : cat)}
                 className={`px-5 py-2 rounded-full text-sm font-semibold whitespace-nowrap transition-all duration-300 ${(category === cat || (category === "" && cat === "All"))
-                    ? "bg-primary text-primary-foreground shadow-md shadow-primary/25 scale-105"
-                    : "bg-background border border-border/50 text-muted-foreground hover:border-primary/30 hover:bg-primary/5 hover:text-foreground"
+                  ? "bg-primary text-primary-foreground shadow-md shadow-primary/25 scale-105"
+                  : "bg-background border border-border/50 text-muted-foreground hover:border-primary/30 hover:bg-primary/5 hover:text-foreground"
                   }`}
               >
                 {cat}

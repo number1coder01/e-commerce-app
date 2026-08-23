@@ -1,7 +1,9 @@
-// logic for APIs here(og API is in routes)
 import User from "../models/User.js";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import sgMail from "@sendgrid/mail";
+
+sgMail.setApiKey(process.env.SENDGRID_API_KEY);
 
 export const signupUser = async (req, res) => {
     try {
@@ -16,14 +18,36 @@ export const signupUser = async (req, res) => {
 
         const hashPassword = await bcrypt.hash(password, 10);
 
-        await User.create({
+        const user = await User.create({
             name,
             email,
             password: hashPassword,
             role: role || 'user'
         });
 
-        res.json({ message: "User registered successfully" });
+        // Send welcome email
+        if (process.env.SENDGRID_API_KEY && process.env.SENDGRID_ADMIN_EMAIL) {
+            const msg = {
+                to: email,
+                from: process.env.SENDGRID_ADMIN_EMAIL,
+                subject: 'Welcome to Kaartik\'s Store!',
+                text: `Hi ${name},\n\nWelcome to Kaartik's Store! We're thrilled to have you on board. Start exploring our products today.\n\nBest regards,\nThe Kaartik's Store Team`,
+                html: `<strong>Hi ${name},</strong><br><br>Welcome to Kaartik's Store! We're thrilled to have you on board. Start exploring our products today.<br><br>Best regards,<br>The Kaartik's Store Team`,
+            };
+            try {
+                await sgMail.send(msg);
+                console.log('Welcome email sent successfully');
+            } catch (error) {
+                console.error('Error sending welcome email:', error);
+                if (error.response) {
+                    console.error(error.response.body);
+                }
+            }
+        } else {
+             console.log('SendGrid API key or Admin Email not configured, skipping welcome email.');
+        }
+
+        res.json({ message: "User registered successfully", user: { id: user._id, name: user.name, email: user.email } });
 
     } catch (error) {
         res.status(500).json({ message: "Server error", error });

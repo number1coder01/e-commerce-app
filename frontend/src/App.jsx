@@ -7,14 +7,18 @@ import ProductDetails from "./pages/ProductDetails";
 import AddProduct from "./admin/AddProduct";
 import EditProduct from "./admin/EditProduct";
 import ProductList from "./admin/ProductList";
+import Dashboard from "./admin/Dashboard";
+import AdminOrders from "./admin/AdminOrders";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 import AdminLayout from "./components/admin/AdminLayout";
+import ProtectedAdminRoute from "./components/admin/ProtectedAdminRoute";
 import Cart from "./pages/Cart";
 import CheckoutAddress from "./pages/CheckoutAddress";
 import Checkout from "./pages/Checkout";
 import OrderSuccess from "./pages/OrderSuccess.jsx";
 import NotFound from "./pages/NotFound";
+import Orders from "./pages/Orders";
 
 function Layout() {
   return (
@@ -39,21 +43,25 @@ const router = createBrowserRouter([
       { path: "/cart", element: <Cart /> },
       { path: "/checkout-address", element: <CheckoutAddress /> },
       { path: "/checkout", element: <Checkout /> },
+      { path: "/orders", element: <Orders /> },
       { path: "/order-success/:id", element: <OrderSuccess /> },
       { path: "*", element: <NotFound /> }
     ],
   },
   {
-    element: <AdminLayout />,
+    element: <ProtectedAdminRoute />,
     children: [
-      { path: "/admin/products", element: <ProductList /> },
-      { path: "/admin/products/add", element: <AddProduct /> },
-      { path: "/admin/products/edit/:id", element: <EditProduct /> }
+      {
+        element: <AdminLayout />,
+        children: [
+          { path: "/admin/dashboard", element: <Dashboard /> },
+          { path: "/admin/orders", element: <AdminOrders /> },
+          { path: "/admin/products", element: <ProductList /> },
+          { path: "/admin/products/add", element: <AddProduct /> },
+          { path: "/admin/products/edit/:id", element: <EditProduct /> }
+        ]
+      },
     ]
-  },
-  {
-    path: "*",
-    element: <Layout><NotFound /></Layout>
   }
 ]);
 

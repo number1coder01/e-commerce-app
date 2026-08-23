@@ -1,10 +1,22 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import api from "../api/axios";
 import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { Button } from "../components/ui/Button";
 import { CheckCircle2, CreditCard, Truck, AlertCircle } from "lucide-react";
 import { cn } from "../lib/utils";
+
+const RAZORPAY_KEY_ID = import.meta.env.VITE_RAZORPAY_KEY_ID;
+
+const loadRazorpayScript = () => {
+  return new Promise((resolve) => {
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+};
 
 export default function Checkout() {
   const navigate = useNavigate();
@@ -15,6 +27,7 @@ export default function Checkout() {
   const [cart, setCart] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isPlacing, setIsPlacing] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState('COD');
 
   useEffect(() => {
     if (!userId) {
@@ -42,24 +55,72 @@ export default function Checkout() {
     fetchData();
   }, [userId, navigate]);
 
-  if (isLoading) return (
-    <div className="container mx-auto px-4 py-12 max-w-5xl animate-pulse">
-      <div className="h-20 bg-muted/50 rounded-2xl mb-12"></div>
-      <div className="grid lg:grid-cols-3 gap-8">
-        <div className="lg:col-span-2 space-y-8">
-          <div className="h-64 bg-muted/50 rounded-3xl"></div>
-          <div className="h-24 bg-muted/50 rounded-3xl"></div>
-        </div>
-        <div className="h-96 bg-muted/50 rounded-3xl"></div>
-      </div>
-    </div>
-  );
-
   const items = cart?.items || [];
   const total = items.reduce((sum, item) => sum + item.productId.price * item.quantity, 0);
   const shipping = total > 500 ? 0 : 25;
   const tax = total * 0.08;
   const finalTotal = items.length > 0 ? total + shipping + tax : 0;
+
+  const handleRazorpayPayment = useCallback(async (orderId) => {
+    const isLoaded = await loadRazorpayScript();
+    if (!isLoaded) {
+      toast.error("Razorpay SDK failed to load. Are you online?");
+      setIsPlacing(false);
+      return;
+    }
+
+    try {
+      // Create order on our backend
+      const intentRes = await api.post("/payment/create-order", { orderId: orderId });
+      const { id: razorpayOrderId, amount, currency } = intentRes.data;
+
+      const options = {
+        key: RAZORPAY_KEY_ID,
+        amount: amount.toString(),
+        currency: currency,
+        name: "Kaartik's Store",
+        description: "Test Transaction",
+        order_id: razorpayOrderId,
+        handler: async function (response) {
+          try {
+            // Verify payment signature
+            const verifyRes = await api.post("/payment/verify-payment", {
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
+              orderId: orderId,
+            });
+
+            if (verifyRes.status === 200) {
+              toast.success("Payment successful!");
+              navigate(`/order-success/${orderId}`);
+            }
+          } catch (err) {
+            toast.error("Payment verification failed. Please contact support.");
+          }
+        },
+        prefill: {
+          name: selectedAddress.fullName,
+          contact: selectedAddress.phone,
+        },
+        theme: {
+          color: "#0f172a",
+        },
+        modal: {
+          ondismiss: function () {
+            toast.error("Payment cancelled.");
+            setIsPlacing(false);
+          },
+        },
+      };
+
+      const paymentObject = new window.Razorpay(options);
+      paymentObject.open();
+    } catch (err) {
+      toast.error("Failed to initialize payment");
+      setIsPlacing(false);
+    }
+  }, [navigate, selectedAddress]);
 
   const placeOrder = async () => {
     if (!selectedAddress) {
@@ -72,19 +133,38 @@ export default function Checkout() {
       const res = await api.post("/order/place", {
         userId,
         address: selectedAddress,
+        paymentMethod,
       });
-      toast.success("Order placed successfully!");
       // Reset cart count in navbar
       window.dispatchEvent(new Event("cartUpdated"));
 
       // The backend has a typo and returns "ordeId" instead of "orderId"
       const confirmedOrderId = res.data.ordeId || res.data.orderId;
-      navigate(`/order-success/${confirmedOrderId}`);
+
+      if (paymentMethod === 'Razorpay') {
+        await handleRazorpayPayment(confirmedOrderId);
+      } else {
+        toast.success("Order placed successfully!");
+        navigate(`/order-success/${confirmedOrderId}`);
+      }
     } catch (err) {
       toast.error("Failed to place order");
       setIsPlacing(false);
     }
   };
+
+  if (isLoading) return (
+    <div className="container mx-auto px-4 py-12 max-w-5xl animate-pulse">
+      <div className="h-20 bg-muted/50 rounded-2xl mb-12"></div>
+      <div className="grid lg:grid-cols-3 gap-8">
+        <div className="lg:col-span-2 space-y-8">
+          <div className="h-64 bg-muted/50 rounded-3xl"></div>
+          <div className="h-24 bg-muted/50 rounded-3xl"></div>
+        </div>
+        <div className="h-96 bg-muted/50 rounded-3xl"></div>
+      </div>
+    </div>
+  );
 
   return (
     <div className="container mx-auto px-4 py-12 max-w-5xl">
@@ -169,15 +249,45 @@ export default function Checkout() {
             )}
           </div>
 
-          <div className="bg-background border justify-between flex-row items-center rounded-3xl p-6 shadow-sm flex gap-4">
-            <div>
-              <h2 className="text-xl font-bold flex items-center gap-2 mb-1 text-foreground">
-                <CreditCard className="w-5 h-5 text-primary" /> Payment Method
-              </h2>
-              <p className="text-sm text-muted-foreground">Cash on Delivery (COD) is selected by default.</p>
-            </div>
-            <div className="px-3 py-1 bg-green-100 text-green-700 font-medium text-sm rounded-full shrink-0">
-              COD Available
+          <div className="bg-background border rounded-3xl p-6 shadow-sm">
+            <h2 className="text-xl font-bold flex items-center gap-2 mb-4 text-foreground">
+              <CreditCard className="w-5 h-5 text-primary" /> Payment Method
+            </h2>
+            <div className="grid sm:grid-cols-2 gap-4">
+              <label
+                className={cn(
+                  "flex items-center gap-3 p-4 border rounded-2xl cursor-pointer transition-all",
+                  paymentMethod === 'COD'
+                    ? "border-primary bg-primary/5 ring-1 ring-primary"
+                    : "hover:border-muted-foreground/30 bg-background"
+                )}
+              >
+                <input
+                  type="radio"
+                  name="paymentMethod"
+                  checked={paymentMethod === 'COD'}
+                  onChange={() => setPaymentMethod('COD')}
+                  className="w-4 h-4 text-primary focus:ring-primary"
+                />
+                <span className="font-semibold text-foreground">Cash on Delivery</span>
+              </label>
+              <label
+                className={cn(
+                  "flex items-center gap-3 p-4 border rounded-2xl cursor-pointer transition-all",
+                  paymentMethod === 'Razorpay'
+                    ? "border-primary bg-primary/5 ring-1 ring-primary"
+                    : "hover:border-muted-foreground/30 bg-background"
+                )}
+              >
+                <input
+                  type="radio"
+                  name="paymentMethod"
+                  checked={paymentMethod === 'Razorpay'}
+                  onChange={() => setPaymentMethod('Razorpay')}
+                  className="w-4 h-4 text-primary focus:ring-primary"
+                />
+                <span className="font-semibold text-foreground">Online Payment (Razorpay)</span>
+              </label>
             </div>
           </div>
         </div>

@@ -7,7 +7,7 @@ import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
 
 export default function Signup() {
-  const [form, setForm] = useState({ name: "", email: "", password: "" });
+  const [form, setForm] = useState({ name: "", email: "", password: "", role: "user" });
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
 
@@ -125,6 +125,22 @@ export default function Signup() {
               <p className="text-[0.8rem] text-muted-foreground">
                 Must be at least 6 characters long.
               </p>
+            </div>
+            
+            <div className="space-y-2">
+              <label className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70" htmlFor="role">
+                Account Type
+              </label>
+              <select
+                id="role"
+                name="role"
+                value={form.role}
+                onChange={handleChange}
+                className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                <option value="user">Customer</option>
+                <option value="admin">Store Admin</option>
+              </select>
             </div>
 
             <Button className="w-full mt-6" type="submit" disabled={isLoading}>

@@ -60,7 +60,7 @@ export default function Navbar() {
                         </Button>
                     </Link>
 
-                    {userId && (
+                    {localStorage.getItem("userRole") === "admin" && (
                         <Link to="/admin/products" className="hidden md:block">
                             <Button variant="ghost" className="gap-2">
                                 <LayoutDashboard className="h-4 w-4" />
@@ -80,6 +80,11 @@ export default function Navbar() {
                         </>
                     ) : (
                         <div className="flex items-center gap-2">
+                            <Link to="/orders" className="hidden sm:block">
+                                <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground">
+                                    Orders
+                                </Button>
+                            </Link>
                             <Button variant="outline" size="sm" onClick={logout} className="gap-2 text-muted-foreground hover:text-foreground">
                                 <LogOut className="h-4 w-4" />
                                 <span className="hidden sm:inline">Logout</span>
